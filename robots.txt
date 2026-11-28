@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bacseritotcg.github.io/TCG/sitemap.xml
+Sitemap: https://bacseritotcg.github.io/tcg/sitemap.xml
