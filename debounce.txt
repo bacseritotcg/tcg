@@ -1,0 +1,8 @@
+<script>
+let temporizadorBusqueda = null;
+
+function programarBusquedaGlobal() {
+  clearTimeout(temporizadorBusqueda);
+  temporizadorBusqueda = setTimeout(ejecutarBusquedaGlobal, 250);
+}
+</script>
