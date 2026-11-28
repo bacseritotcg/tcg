@@ -1,0 +1,19 @@
+# Variables de entorno y secretos locales
+.env
+.env.*
+!.env.example
+
+# Claves privadas y certificados
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Archivos de respaldo y temporales
+*.bak
+*.backup
+*.tmp
+.DS_Store
+Thumbs.db
