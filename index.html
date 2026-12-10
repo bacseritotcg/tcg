@@ -610,13 +610,17 @@ function estadoActual() {
 
     busqueda: $('buscador').value || '', busquedaActiva: estadoBusquedaActivo,
 
-    orden: ordenActual };
+    orden: ordenActual,
+filtroEdicion: filtroEdicionActual,
+filtroRareza: filtroRarezaActual };
 
 }
 
 function guardarHistorial(reemplazar = false) {
 
   const estado = estadoActual();
+  
+  guardarLocal('estadoNavegacionTienda', JSON.stringify(estado));
 
   if (reemplazar) history.replaceState(estado, '');
 
@@ -656,7 +660,10 @@ function restaurarEstado(estado) {
 
   estadoBusquedaActivo = !!estado.busquedaActiva;
 
-  $('buscador').value = estado.busqueda || '';
+filtroEdicionActual = estado.filtroEdicion || '';
+filtroRarezaActual = estado.filtroRareza || '';
+
+$('buscador').value = estado.busqueda || '';
 
   if (sagaSeleccionada) guardarLocal('ultimaSaga', sagaSeleccionada);
 
@@ -722,7 +729,7 @@ function restaurarEstado(estado) {
 
     mostrarPantalla('seccion-tienda');
 
-    mostrarCartas(cartasDeColeccionActual);
+    mostrarCartas(cartasDeColeccionActual, true);
 
   } else {
 
@@ -947,16 +954,6 @@ async function cargarCatalogo() {
     activarCategorias();
 
     recuperarCarrito();
-
-    history.replaceState({
-      pantalla: 'seccion-inicial',
-      saga: '',
-      modo: 'colecciones',
-      pagina: 1,
-      coleccion: '',
-      busqueda: '',
-      busquedaActiva: false
-    }, '');
 
     recuperarNavegacion();
 
@@ -1204,6 +1201,8 @@ function cambiarFiltros() {
 
   mostrarCartas(cartasDeColeccionActual, true);
 
+  guardarHistorial(true);
+
 }
 
 function limpiarFiltros() {
@@ -1213,6 +1212,8 @@ function limpiarFiltros() {
   prepararFiltros(cartasDeColeccionActual, true);
 
   paginaActual = 1; mostrarCartas(cartasDeColeccionActual, true);
+
+  guardarHistorial(true);
 
 }
 
@@ -1578,11 +1579,44 @@ function recuperarCarrito() {
 }
 
 function recuperarNavegacion() {
+  const pantallasValidas = [
+    'seccion-inicial',
+    'seccion-opciones-juego',
+    'seccion-colecciones',
+    'seccion-tienda'
+  ];
 
-  // No se restaura automáticamente una pantalla antigua: al recargar se inicia en la portada.
+  let estadoGuardado = null;
 
-  sagaSeleccionada = '';
+  try {
+    estadoGuardado = JSON.parse(
+      leerLocal('estadoNavegacionTienda', 'null')
+    );
+  } catch (_) {
+    estadoGuardado = null;
+  }
 
+  if (estadoGuardado && pantallasValidas.includes(estadoGuardado.pantalla)) {
+    restaurarEstado(estadoGuardado);
+    history.replaceState(estadoGuardado, '');
+    return;
+  }
+
+  const estadoInicial = {
+    pantalla: 'seccion-inicial',
+    saga: '',
+    modo: 'colecciones',
+    pagina: 1,
+    coleccion: '',
+    busqueda: '',
+    busquedaActiva: false,
+    orden: 'stock',
+    filtroEdicion: '',
+    filtroRareza: ''
+  };
+
+  restaurarEstado(estadoInicial);
+  history.replaceState(estadoInicial, '');
 }
 
 function volverAlMenuInicial() {
