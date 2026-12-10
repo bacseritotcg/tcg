@@ -566,8 +566,29 @@ const eliminarLocal = (clave) => { try { localStorage.removeItem(clave); } catch
 
 const identidadCarta = (carta) => JSON.stringify(['juego','codigo','coleccion','edicion','rareza','idioma'].map(k => normalizar(carta?.[k] ?? '')).concat([String(carta?.foto ?? '').trim().toLowerCase()]));
 
-const urlImagenSegura = (valor) => { try { const u = new URL(String(valor || ''), location.href); return ['https:', 'http:'].includes(u.protocol) ? u.href : 'https://placehold.co/300x420?text=Sin+imagen'; } catch (_) { return 'https://placehold.co/300x420?text=Sin+imagen'; } };
+const urlImagenOriginalSegura = (valor) => {
+  try {
+    const original = new URL(String(valor || ''), location.href);
+    return ['https:', 'http:'].includes(original.protocol)
+      ? original.href
+      : 'https://placehold.co/300x420?text=Sin+imagen';
+  } catch (_) {
+    return 'https://placehold.co/300x420?text=Sin+imagen';
+  }
+};
 
+const urlImagenSegura = (valor) => {
+  const url = new URL(urlImagenOriginalSegura(valor));
+
+  if (url.hostname === 'i.ebayimg.com') {
+    url.pathname = url.pathname.replace(
+      /s-l(?:1600|960|1200|800)(?=\.)/i,
+      's-l500'
+    );
+  }
+
+  return url.href;
+};
 
 
 function aplicarTema(tema) {
@@ -1304,6 +1325,8 @@ function mostrarCartas(cartas, conservarFiltros = false) {
 
         src="${escapar(urlImagenSegura(carta.foto))}"
 
+        data-original-src="${escapar(urlImagenOriginalSegura(carta.foto))}"
+
         alt="${escapar(carta.nombre + ' - Carta ' + carta.juego + ' - bacseritotcg')}"
 
         width="300"
@@ -1315,7 +1338,7 @@ fetchpriority="${indiceImagen === 0 ? 'high' : 'auto'}"
 
         decoding="async"
 
-        onerror="this.onerror=null;this.src='https://placehold.co/300x420?text=Sin+imagen'"
+        onerror="if(this.dataset.originalSrc && this.src !== this.dataset.originalSrc){const original=this.dataset.originalSrc;this.dataset.originalSrc='';this.src=original;}else{this.onerror=null;this.src='https://placehold.co/300x420?text=Sin+imagen';}"
 
       >
 
