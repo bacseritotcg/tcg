@@ -1278,7 +1278,7 @@ function mostrarCartas(cartas, conservarFiltros = false) {
 
   const fragmento = document.createDocumentFragment();
 
-  cartasOrdenadas.slice(inicio, inicio + LIMITE_POR_PAGINA).forEach(carta => {
+  cartasOrdenadas.slice(inicio, inicio + LIMITE_POR_PAGINA).forEach((carta, indiceImagen) => {
 
     const disponible = disponibleDe(carta) && stockDe(carta) > 0;
 
@@ -1298,7 +1298,8 @@ function mostrarCartas(cartas, conservarFiltros = false) {
 
         height="420"
 
-        loading="lazy"
+        loading="${indiceImagen < 4 ? 'eager' : 'lazy'}"
+fetchpriority="${indiceImagen === 0 ? 'high' : 'auto'}"
 
         decoding="async"
 
