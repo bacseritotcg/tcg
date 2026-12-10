@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="es">
+<html lang="es" class="cargando-inicializacion">
 
 <head>
 
@@ -370,7 +370,13 @@
         transform: translate(-50%, 0);
     }
 }
-
+/* Oculta las secciones hasta recuperar la ubicación guardada */
+.cargando-inicializacion #seccion-inicial,
+.cargando-inicializacion #seccion-opciones-juego,
+.cargando-inicializacion #seccion-colecciones,
+.cargando-inicializacion #seccion-tienda {
+  visibility: hidden;
+}
   </style>
 
 <script type="application/ld+json">
@@ -392,7 +398,7 @@
 <header class="encabezado-principal">
 
     <h1>
-      <a href="index.html">🃏 Mi Tienda de Cartas TCG 🃏</a>
+      <a href="index.html" onclick="irAlInicioTienda(event)">🃏 Mi Tienda de Cartas TCG 🃏</a>
     </h1>
 
     <button type="button" id="btn-tema" class="btn-tema"
@@ -953,9 +959,12 @@ async function cargarCatalogo() {
     // Las categorías se habilitan únicamente cuando catálogo e índices están listos.
     activarCategorias();
 
-    recuperarCarrito();
+recuperarCarrito();
 
-    recuperarNavegacion();
+recuperarNavegacion();
+
+// Mostrar la pantalla solo después de restaurar su estado.
+document.documentElement.classList.remove('cargando-inicializacion');
 
   } catch (error) {
     if (workerInfo) {
@@ -969,6 +978,8 @@ async function cargarCatalogo() {
     if (mensaje) {
       mensaje.textContent = 'No se pudo cargar el catálogo. Revisa que bacserito.csv esté en la misma carpeta que este HTML y vuelve a intentarlo.';
     }
+    // Evitar que la página quede oculta si falla la carga.
+document.documentElement.classList.remove('cargando-inicializacion');
   }
 }
 
@@ -1621,13 +1632,30 @@ function recuperarNavegacion() {
 
 function volverAlMenuInicial() {
 
-  $('buscador').value = ''; estadoBusquedaActivo = false;
+  $('buscador').value = '';
+  estadoBusquedaActivo = false;
 
-  eliminarLocal('ultimaColeccion'); eliminarLocal('ultimaSaga');
+  sagaSeleccionada = '';
+  modoActual = 'colecciones';
+  paginaActual = 1;
+  ordenActual = 'stock';
 
-  mostrarPantalla('seccion-inicial'); window.scrollTo(0,0);
+  filtroEdicionActual = '';
+  filtroRarezaActual = '';
 
-  if (!restaurandoHistorial) guardarHistorial();
+  if ($('ordenar-cartas')) {
+    $('ordenar-cartas').value = 'stock';
+  }
+
+  eliminarLocal('ultimaColeccion');
+  eliminarLocal('ultimaSaga');
+
+  mostrarPantalla('seccion-inicial');
+  window.scrollTo(0, 0);
+
+  if (!restaurandoHistorial) {
+    guardarHistorial();
+  }
 
 }
 
