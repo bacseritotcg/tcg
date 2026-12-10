@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 
-<html lang="es">
+<html lang="es" class="cargando-inicializacion">
 
 <head>
 
@@ -370,7 +370,13 @@
         transform: translate(-50%, 0);
     }
 }
-
+/* Oculta las secciones hasta recuperar la ubicación guardada */
+.cargando-inicializacion #seccion-inicial,
+.cargando-inicializacion #seccion-opciones-juego,
+.cargando-inicializacion #seccion-colecciones,
+.cargando-inicializacion #seccion-tienda {
+  visibility: hidden;
+}
   </style>
 
 <script type="application/ld+json">
@@ -392,7 +398,7 @@
 <header class="encabezado-principal">
 
     <h1>
-      <a href="index.html">🃏 Mi Tienda de Cartas TCG 🃏</a>
+      <a href="index.html" onclick="irAlInicioTienda(event)">🃏 Mi Tienda de Cartas TCG 🃏</a>
     </h1>
 
     <button type="button" id="btn-tema" class="btn-tema"
@@ -610,13 +616,17 @@ function estadoActual() {
 
     busqueda: $('buscador').value || '', busquedaActiva: estadoBusquedaActivo,
 
-    orden: ordenActual };
+    orden: ordenActual,
+filtroEdicion: filtroEdicionActual,
+filtroRareza: filtroRarezaActual };
 
 }
 
 function guardarHistorial(reemplazar = false) {
 
   const estado = estadoActual();
+  
+  guardarLocal('estadoNavegacionTienda', JSON.stringify(estado));
 
   if (reemplazar) history.replaceState(estado, '');
 
@@ -656,7 +666,10 @@ function restaurarEstado(estado) {
 
   estadoBusquedaActivo = !!estado.busquedaActiva;
 
-  $('buscador').value = estado.busqueda || '';
+filtroEdicionActual = estado.filtroEdicion || '';
+filtroRarezaActual = estado.filtroRareza || '';
+
+$('buscador').value = estado.busqueda || '';
 
   if (sagaSeleccionada) guardarLocal('ultimaSaga', sagaSeleccionada);
 
@@ -722,7 +735,7 @@ function restaurarEstado(estado) {
 
     mostrarPantalla('seccion-tienda');
 
-    mostrarCartas(cartasDeColeccionActual);
+    mostrarCartas(cartasDeColeccionActual, true);
 
   } else {
 
@@ -946,19 +959,12 @@ async function cargarCatalogo() {
     // Las categorías se habilitan únicamente cuando catálogo e índices están listos.
     activarCategorias();
 
-    recuperarCarrito();
+recuperarCarrito();
 
-    history.replaceState({
-      pantalla: 'seccion-inicial',
-      saga: '',
-      modo: 'colecciones',
-      pagina: 1,
-      coleccion: '',
-      busqueda: '',
-      busquedaActiva: false
-    }, '');
+recuperarNavegacion();
 
-    recuperarNavegacion();
+// Mostrar la pantalla solo después de restaurar su estado.
+document.documentElement.classList.remove('cargando-inicializacion');
 
   } catch (error) {
     if (workerInfo) {
@@ -972,6 +978,8 @@ async function cargarCatalogo() {
     if (mensaje) {
       mensaje.textContent = 'No se pudo cargar el catálogo. Revisa que bacserito.csv esté en la misma carpeta que este HTML y vuelve a intentarlo.';
     }
+    // Evitar que la página quede oculta si falla la carga.
+document.documentElement.classList.remove('cargando-inicializacion');
   }
 }
 
@@ -1204,6 +1212,8 @@ function cambiarFiltros() {
 
   mostrarCartas(cartasDeColeccionActual, true);
 
+  guardarHistorial(true);
+
 }
 
 function limpiarFiltros() {
@@ -1213,6 +1223,8 @@ function limpiarFiltros() {
   prepararFiltros(cartasDeColeccionActual, true);
 
   paginaActual = 1; mostrarCartas(cartasDeColeccionActual, true);
+
+  guardarHistorial(true);
 
 }
 
@@ -1578,22 +1590,72 @@ function recuperarCarrito() {
 }
 
 function recuperarNavegacion() {
+  const pantallasValidas = [
+    'seccion-inicial',
+    'seccion-opciones-juego',
+    'seccion-colecciones',
+    'seccion-tienda'
+  ];
 
-  // No se restaura automáticamente una pantalla antigua: al recargar se inicia en la portada.
+  let estadoGuardado = null;
 
-  sagaSeleccionada = '';
+  try {
+    estadoGuardado = JSON.parse(
+      leerLocal('estadoNavegacionTienda', 'null')
+    );
+  } catch (_) {
+    estadoGuardado = null;
+  }
 
+  if (estadoGuardado && pantallasValidas.includes(estadoGuardado.pantalla)) {
+    restaurarEstado(estadoGuardado);
+    history.replaceState(estadoGuardado, '');
+    return;
+  }
+
+  const estadoInicial = {
+    pantalla: 'seccion-inicial',
+    saga: '',
+    modo: 'colecciones',
+    pagina: 1,
+    coleccion: '',
+    busqueda: '',
+    busquedaActiva: false,
+    orden: 'stock',
+    filtroEdicion: '',
+    filtroRareza: ''
+  };
+
+  restaurarEstado(estadoInicial);
+  history.replaceState(estadoInicial, '');
 }
 
 function volverAlMenuInicial() {
 
-  $('buscador').value = ''; estadoBusquedaActivo = false;
+  $('buscador').value = '';
+  estadoBusquedaActivo = false;
 
-  eliminarLocal('ultimaColeccion'); eliminarLocal('ultimaSaga');
+  sagaSeleccionada = '';
+  modoActual = 'colecciones';
+  paginaActual = 1;
+  ordenActual = 'stock';
 
-  mostrarPantalla('seccion-inicial'); window.scrollTo(0,0);
+  filtroEdicionActual = '';
+  filtroRarezaActual = '';
 
-  if (!restaurandoHistorial) guardarHistorial();
+  if ($('ordenar-cartas')) {
+    $('ordenar-cartas').value = 'stock';
+  }
+
+  eliminarLocal('ultimaColeccion');
+  eliminarLocal('ultimaSaga');
+
+  mostrarPantalla('seccion-inicial');
+  window.scrollTo(0, 0);
+
+  if (!restaurandoHistorial) {
+    guardarHistorial();
+  }
 
 }
 
