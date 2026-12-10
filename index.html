@@ -566,7 +566,27 @@ const eliminarLocal = (clave) => { try { localStorage.removeItem(clave); } catch
 
 const identidadCarta = (carta) => JSON.stringify(['juego','codigo','coleccion','edicion','rareza','idioma'].map(k => normalizar(carta?.[k] ?? '')).concat([String(carta?.foto ?? '').trim().toLowerCase()]));
 
-const urlImagenSegura = (valor) => { try { const u = new URL(String(valor || ''), location.href); return ['https:', 'http:'].includes(u.protocol) ? u.href : 'https://placehold.co/300x420?text=Sin+imagen'; } catch (_) { return 'https://placehold.co/300x420?text=Sin+imagen'; } };
+const urlImagenSegura = (valor) => {
+  try {
+    const original = new URL(String(valor || ''), location.href);
+
+    if (!['https:', 'http:'].includes(original.protocol)) {
+      return 'https://placehold.co/300x420?text=Sin+imagen';
+    }
+
+    // Reducir el tamaño solicitado únicamente en imágenes de eBay.
+    if (original.hostname === 'i.ebayimg.com') {
+      original.pathname = original.pathname.replace(
+        /s-l(?:1600|960|1200|800)(?=\.)/i,
+        's-l500'
+      );
+    }
+
+    return original.href;
+  } catch (_) {
+    return 'https://placehold.co/300x420?text=Sin+imagen';
+  }
+};
 
 
 
